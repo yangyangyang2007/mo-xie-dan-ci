@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>默写单词</title>
@@ -395,6 +395,69 @@
       @media (prefers-reduced-motion: reduce) {
         .wl-page-btn { transition: none; }
       }
+
+      /* ---------- word list group tabs: one group on screen at a time, switched, never scrolled ---------- */
+      .wl-tabs {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .wl-tab {
+        flex: 1;
+        font: inherit;
+        font-weight: 800;
+        font-size: 15px;
+        min-height: 46px;
+        padding: 8px 6px;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        color: var(--ink-soft);
+        cursor: pointer;
+        transition: transform .25s var(--spring), background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+      }
+      .wl-tab:active { transform: scale(.95); }
+      .wl-tab:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .wl-tab[aria-selected="true"] { background: var(--pink); border-color: var(--pink); color: #fff; }
+      @media (hover: hover) {
+        .wl-tab[aria-selected="false"]:hover { background: var(--pink-soft); border-color: var(--pink); color: var(--pink-deep); }
+      }
+      .wl-panel .wordlist { margin-top: 18px; }
+      @media (prefers-reduced-motion: reduce) {
+        .wl-tab { transition: none; }
+      }
+
+      /* ---------- result zone head: wrong-word review and score history share one fixed zone, toggled ---------- */
+      /* result zone: wrong-word review (paged) and recent scores (toggled) under one head */
+      .result-zone { margin-top: 18px; }
+      .zone-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 9px;
+      }
+      .zone-title { font-size: 15.5px; font-weight: 800; margin: 0; }
+      .zone-toggle {
+        flex: none;
+        font: inherit;
+        font-weight: 800;
+        font-size: 13.5px;
+        min-height: 36px;
+        padding: 6px 14px;
+        border: none;
+        border-radius: 999px;
+        background: var(--pink-soft);
+        color: var(--pink-deep);
+        cursor: pointer;
+        transition: transform .18s var(--ease), background-color .25s var(--ease);
+      }
+      .zone-toggle:active { transform: scale(.94); }
+      .zone-toggle:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      @media (hover: hover) {
+        .zone-toggle:hover { background: var(--pink-soft); filter: brightness(0.97); }
+      }
+      .wrong-item .wi-cn, .wrong-item .wi-hers { display: block; }
 
       /* ---------- wrong-book entry (start screen) & back button ---------- */
       .wb-entry {
@@ -884,8 +947,6 @@
       .tier .tier-state { font-weight: 800; font-size: 15px; white-space: nowrap; }
       .tier.done .tier-state { color: var(--gold); }
       .tier:not(.done) .tier-state { color: var(--ink-soft); }
-      .wrong-review { margin-top: 18px; }
-      .wrong-review h2 { font-size: 15.5px; font-weight: 800; margin: 0 0 9px; }
       .wrong-item {
         background: var(--pink-softer);
         border-radius: var(--radius-small);
@@ -943,14 +1004,36 @@
         button.pressing { transition: none; }
       }
 
-      /* ---------- one-screen fit: phones ---------- */
+      /* ---------- phone app shell: the page itself never scrolls, every screen fills one viewport ----------
+         Each screen card becomes a full-height flex column. Sections sized to fit simply sit in place;
+         every long list is paged to fit the screen instead of scrolling: 单词表 switches between
+         three fixed tab panels, 成绩页 pages/toggles its middle zone, and 错题集 pages its word rows
+         with a page size that adapts to the viewport height. Nothing scrolls, anywhere. */
       @media (max-width: 480px) {
-        .wrap { padding: 10px 10px 14px; }
-        .card { padding: 16px 16px 18px; }
-        /* start screen: everything on one screen, no scrolling */
-        #screen-start { display: flex; flex-direction: column; }
-        #screen-start .mascot-stage svg { width: 66px; height: 66px; }
-        #screen-start h1.title { font-size: 25px; margin: 6px 0 3px; }
+        html, body { height: 100%; }
+        body {
+          height: 100vh;
+          height: 100dvh;
+          overflow: hidden;
+          overscroll-behavior: none;
+        }
+        button { touch-action: manipulation; }
+        .wrap { height: 100%; padding: 10px; }
+        .card {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          padding: 14px 14px 16px;
+          border-radius: 22px;
+        }
+        .wb-back { min-height: 44px; margin-bottom: 10px; flex: none; align-self: flex-start; }
+        .progress-bar { margin: 10px 0 14px; flex: none; }
+        .progress-text { font-size: 15.5px; }
+
+        /* ----- start screen ----- */
+        #screen-start .mascot-stage svg { width: 62px; height: 62px; }
+        #screen-start h1.title { font-size: 24px; margin: 6px 0 3px; }
         #screen-start .subtitle { font-size: 13px; line-height: 1.45; }
         #screen-start .unit-tag { font-size: 12px; padding: 4px 11px; }
         /* setup: name and order side by side in one compact panel */
@@ -963,31 +1046,33 @@
           column-gap: 12px;
           row-gap: 6px;
           align-items: end;
+          flex: none;
         }
-        #screen-start .setup-panel label.field-label { grid-area: nl; margin: 0; }
+        #screen-start .setup-panel label.field-label { grid-area: nl; margin: 0; font-size: 13.5px; }
         #screen-start .setup-panel .text-input { grid-area: ni; }
-        #screen-start .setup-panel .field-label.spaced { grid-area: ml; margin: 0; }
+        #screen-start .setup-panel .field-label.spaced { grid-area: ml; margin: 0; font-size: 13.5px; }
         #screen-start .setup-panel .mode-row { grid-area: mr; }
-        #screen-start .text-input { min-height: 42px; font-size: 16px; padding: 8px 12px; }
-        #screen-start .mode-btn { min-height: 42px; font-size: 14.5px; padding: 5px 4px; }
+        #screen-start .text-input { min-height: 46px; font-size: 16px; padding: 8px 12px; }
+        #screen-start .mode-btn { min-height: 46px; font-size: 14.5px; padding: 5px 4px; }
         #screen-start .mode-btn small { display: none; }
-        /* actions: hero full width, the two extra modes side by side */
+        /* actions: hero full width, the two extra modes side by side, entries pinned to the bottom */
         #screen-start .main-actions {
           margin-top: 12px;
           gap: 8px;
           grid-template-columns: 1fr 1fr;
           grid-template-areas: "hero hero" "m1 m2" "rw rw";
+          flex: none;
         }
         #btn-start { grid-area: hero; min-height: 50px; font-size: 18px; }
         #btn-random25 { grid-area: m1; }
         #btn-dictation { grid-area: m2; }
         #screen-start .random25-reward { grid-area: rw; font-size: 12px; }
-        #screen-start .btn-mode { font-size: 15px; padding: 8px 8px; min-height: 52px; line-height: 1.3; }
+        #screen-start .btn-mode { font-size: 15px; padding: 8px 8px; min-height: 50px; line-height: 1.3; }
         #screen-start .btn-mode small { font-size: 11px; margin-top: 2px; line-height: 1.4; }
-        /* entries: two small cards in one row */
-        #screen-start .section-label { margin: 12px 2px 7px; font-size: 12.5px; }
-        #screen-start .entry-stack { grid-template-columns: 1fr 1fr; gap: 8px; }
-        #screen-start .wb-entry { flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 12px; }
+        #screen-start .section-label { margin: auto 2px 7px; padding-top: 12px; font-size: 12.5px; }
+        #screen-start .entry-stack { grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+        #screen-start .wb-entry { flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 12px; margin-top: 0; }
+        #screen-start .wb-entry-title { font-size: 15px; }
         #screen-start .wb-entry-sub {
           font-size: 12px;
           line-height: 1.45;
@@ -998,22 +1083,135 @@
         }
         #screen-start .wb-entry .wb-chev { display: none; }
         #screen-start .wb-count { font-size: 12px; padding: 3px 10px; }
-        #btn-open-wrongbook { grid-column: 1 / -1; }
-        /* quiz & flash: compact so a round fits without scrolling */
-        .progress-bar { margin: 10px 0 16px; }
-        #screen-flash .fc-card { min-height: 200px; }
+        #btn-open-wrongbook { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+        #btn-open-wrongbook .wb-entry-sub { -webkit-line-clamp: 1; }
+
+        /* ----- quiz screen: prompt, input and actions fixed; the feedback block is the only part allowed to shrink ----- */
+        #screen-quiz > * { flex: none; }
+        #screen-quiz .bunny-avatar { width: 40px; height: 40px; }
+        #screen-quiz .prompt-label { font-size: 13px; margin-bottom: 4px; }
+        #screen-quiz .prompt-meaning { font-size: 21px; line-height: 1.4; }
+        #screen-quiz .prompt-pos { font-size: 13.5px; margin-bottom: 12px; }
+        #screen-quiz .answer-input { min-height: 52px; font-size: 20px; padding: 10px 14px; }
+        #screen-quiz .quiz-actions { margin-top: 12px; }
+        #screen-quiz .btn-speak { min-height: 50px; }
+        #screen-quiz .btn-listen-big { width: 68px; height: 68px; }
+        #screen-quiz .listen-zone { margin: 2px 0 12px; }
+        #screen-quiz .listen-hint { margin-top: 8px; font-size: 13px; }
+        #screen-quiz .feedback {
+          flex: 0 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          scrollbar-width: none;
+          margin-top: 12px;
+          padding: 12px 14px;
+          font-size: 15px;
+        }
+        #screen-quiz .feedback::-webkit-scrollbar { display: none; }
+        #screen-quiz .feedback .verdict { font-size: 17px; }
+        #screen-quiz .feedback .correct-word { font-size: 19px; }
+        #screen-quiz .copy-step { margin-top: 10px; padding-top: 10px; }
+        #screen-quiz .copy-input { min-height: 48px; font-size: 19px; }
+        #screen-quiz .btn-next { margin-top: 12px; min-height: 50px; }
+
+        /* ----- flashcard screen: the card stretches to fill the leftover height ----- */
+        #screen-flash .fc-scene { flex: 1 1 auto; min-height: 0; margin: 0 0 12px; display: flex; }
+        #screen-flash .fc-card { flex: 1; min-height: 0; height: 100%; }
         #screen-flash .fc-word { font-size: 34px; }
+        #screen-flash .fc-actions { flex: none; }
+        #screen-flash .fc-go-quiz { flex: none; margin-top: 10px; min-height: 50px; }
+
+        /* ----- flashcard playground menu: the nine modes stretch over the screen ----- */
+        #screen-fcmenu .fc-menu-title { font-size: 22px; }
+        #screen-fcmenu .fc-menu-sub { font-size: 13.5px; margin-bottom: 12px; }
+        #screen-fcmenu .fc-menu-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: 1fr; gap: 8px; }
+        #screen-fcmenu .fc-mode-btn { padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+        #screen-fcmenu .fc-mode-name { font-size: 16px; }
+        #screen-fcmenu .fc-mode-desc { font-size: 12px; }
+
+        /* ----- play screens: deck card / match grid / group list fill the leftover height ----- */
+        #play-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        #play-body .deck-card { flex: 1 1 auto; min-height: 0; }
+        #play-body .deck-word { font-size: 32px; }
+        #play-body .play-actions { flex: none; margin-top: 12px; }
+        #play-body .play-actions .btn { padding: 12px 8px; font-size: 16.5px; min-height: 50px; }
+        #play-body .match-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(4, 1fr); margin-top: 0; }
+        #play-body .match-tile { min-height: 0; }
+        #play-body .group-list { flex: 1 1 auto; min-height: 0; grid-auto-rows: 1fr; gap: 8px; margin-top: 0; }
+        #play-body .group-row { padding: 10px 13px; }
+        #play-body .opt-grid { margin-top: 12px; }
+        #play-body .opt-btn { min-height: 60px; font-size: 17px; }
+        #play-body .blank-pattern { font-size: 28px; }
+        #play-body .done-panel { margin: auto 0; }
+
+        /* ----- wrong book: back pill, head, note and practice button fixed; the word rows are paged
+           (page size adapts to viewport height in JS) with the pager pinned to the bottom, never scrolled ----- */
+        #screen-wrongbook .wordlist { margin-top: 2px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        #screen-wrongbook .wordlist ol { margin-top: 10px; gap: 6px; flex: none; }
+        #screen-wrongbook .wl-pager { margin-top: auto; padding-top: 10px; flex: none; }
+        #screen-wrongbook .all-right { margin-top: 12px; flex: none; }
+
+        /* ----- word list: back pill and group tabs fixed, one group panel fills the rest, paged not scrolled ----- */
+        #screen-wordlist .wl-tabs { margin-top: 0; flex: none; }
+        #screen-wordlist .wl-tab { min-height: 44px; font-size: 14.5px; }
+        #screen-wordlist .wl-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        #screen-wordlist .wl-panel[hidden] { display: none; }
+        #screen-wordlist .wl-panel .wordlist { margin-top: 10px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        #screen-wordlist .wordlist-head { display: none; }
+        #screen-wordlist .wordlist-note { font-size: 12.5px; line-height: 1.45; margin: 0 0 8px; flex: none; }
+        #screen-wordlist .wordlist ol { margin-top: 0; gap: 6px; flex: none; }
+        #screen-wordlist .wl-pager { margin-top: auto; padding-top: 10px; flex: none; }
+        .wordlist li { padding: 7px 10px; gap: 8px; }
+        .wordlist .wl-word { font-size: 15.5px; }
+        .wordlist .wl-cn { font-size: 13.5px; }
+        .wl-pager { margin-top: 12px; }
+        .wl-page-btn { min-width: 44px; height: 44px; }
+        #btn-wb-practice { min-height: 50px; }
+
+        /* ----- result screen: score head, reward tiers and buttons fixed; wrong-word review scrolls in the middle ----- */
+        #screen-result .result-head { flex: none; }
+        #screen-result .result-head svg { width: 84px; height: 72px; }
+        #screen-result .big-score { font-size: 36px; }
+        #screen-result .big-score .denom { font-size: 19px; }
+        #screen-result .result-msg { font-size: 15.5px; }
+        #screen-result .shot-banner { margin-top: 10px; padding: 10px 14px; font-size: 15.5px; flex: none; }
+        #screen-result .tiers { margin-top: 10px; gap: 6px; flex: none; }
+        #screen-result .tier { padding: 8px 12px; }
+        #screen-result .tier .tier-name { font-size: 15.5px; }
+        /* ----- result screen: tiers go three-across and actions two-across so the middle zone fits without scrolling ----- */
+        #screen-result .tiers { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        #screen-result .tier { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 9px 4px; }
+        #screen-result .tier .tier-icon svg { width: 26px; height: 26px; }
+        #screen-result .tier .tier-main { flex: none; }
+        #screen-result .tier .tier-name { font-size: 14.5px; }
+        #screen-result .tier .tier-need { font-size: 11.5px; }
+        #screen-result .tier .tier-state { font-size: 13px; }
+        #screen-result .result-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 12px; }
+        #screen-result .zone-head { flex: none; margin-bottom: 8px; }
+        #screen-result #wrong-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+        #screen-result #wrong-zone .wl-pager { margin-top: auto; padding-top: 8px; }
+        #screen-result .wrong-item { padding: 8px 11px; margin-bottom: 6px; font-size: 14px; line-height: 1.45; }
+        #screen-result .wrong-item .wi-cn { display: inline; }
+        #screen-result .wrong-item .wi-hers { margin-top: 1px; }
+        #screen-result .wrong-item .speak-mini { width: 40px; height: 40px; }
+        #screen-result .all-right { margin-top: 6px; }
+        #screen-result .history-zone { margin-top: 0; }
+        #screen-result .history-row { padding: 7px 11px; margin-bottom: 6px; font-size: 13.5px; }
+        #screen-result .result-actions { margin-top: 12px; flex: none; gap: 8px; grid-template-columns: 1fr 1fr; }
+        #screen-result .result-actions .btn { min-height: 48px; font-size: 15px; padding: 10px 8px; }
+        #screen-result .footer-note { display: none; }
       }
-      /* very short phones: collapse the last secondary bits */
+      /* very short phones (browser chrome eating the viewport): collapse the last secondary bits */
       @media (max-width: 480px) and (max-height: 700px) {
-        #screen-start .mascot-stage svg { width: 54px; height: 54px; }
+        #screen-start .mascot-stage svg { width: 50px; height: 50px; }
         #screen-start .subtitle { display: none; }
         #screen-start .wb-entry-sub { display: none; }
         #screen-start .btn-mode small { display: none; }
         #screen-start .btn-mode { min-height: 46px; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #screen-start { min-height: 0; }
+        #screen-quiz .bunny-avatar { display: none; }
+        #screen-quiz .prompt-meaning { font-size: 19px; }
+        #screen-result .result-head svg { display: none; }
+        #screen-result .tier { padding: 6px 4px; }
       }
     </style>
   </head>
@@ -1129,15 +1327,24 @@
       <section class="card" id="screen-wordlist" hidden>
         <button type="button" class="wb-back" id="btn-wl-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>返回上一页</button>
 
+        <div class="wl-tabs" role="tablist" aria-label="单词表分组">
+          <button type="button" class="wl-tab" id="wl-tab-0" role="tab" aria-selected="true" data-wl-tab="0">单词组 1</button>
+          <button type="button" class="wl-tab" id="wl-tab-1" role="tab" aria-selected="false" tabindex="-1" data-wl-tab="1">单词组 2</button>
+          <button type="button" class="wl-tab" id="wl-tab-2" role="tab" aria-selected="false" tabindex="-1" data-wl-tab="2">短语</button>
+        </div>
+
+        <div class="wl-panel" id="wl-panel-0" role="tabpanel" aria-labelledby="wl-tab-0">
         <div class="wordlist">
           <div class="wordlist-head">
             <h2>单词表 · New words（51 个）</h2>
           </div>
-          <p class="wordlist-note">默写前先过一遍，点小喇叭能听发音。一页 10 个，用下面的页码翻页看，顺序跟词表一样。下面还有第二组 19 个，两组加起来就是默写的 70 个。</p>
+          <p class="wordlist-note">默写前先过一遍，点小喇叭能听发音。用下面的页码翻页看，顺序跟词表一样；第二组在上面的标签里，两组加起来就是默写的 70 个。</p>
           <ol id="wordlist-items"></ol>
           <div class="wl-pager" id="wl-pager"></div>
         </div>
+        </div>
 
+        <div class="wl-panel" id="wl-panel-1" role="tabpanel" aria-labelledby="wl-tab-1" hidden>
         <div class="wordlist">
           <div class="wordlist-head">
             <h2>单词表 · New words 第二组（19 个）</h2>
@@ -1146,13 +1353,17 @@
           <ol id="wordlist2-items"></ol>
           <div class="wl-pager" id="wl-pager2"></div>
         </div>
+        </div>
 
+        <div class="wl-panel" id="wl-panel-2" role="tabpanel" aria-labelledby="wl-tab-2" hidden>
         <div class="wordlist">
           <div class="wordlist-head">
             <h2>短语 · Phrases and expressions（13 个）</h2>
           </div>
           <p class="wordlist-note">87 页这 13 个短语，不用默写，先混个眼熟就行，也不算奖励里。和单词一样，点小喇叭能听发音。</p>
           <ol id="phraselist-items"></ol>
+          <div class="wl-pager" id="phraselist-pager"></div>
+        </div>
         </div>
       </section>
 
@@ -1275,9 +1486,10 @@
             <h2>错题集</h2>
             <span class="wb-count" id="wb-count">0 个错词</span>
           </div>
-          <p class="wordlist-note">默写和听写里写错的词会自动攒到这儿，存在云端，关掉再打开还在。点下面的按钮专门练这些词：练的时候答对了，这个词就从错题集里去掉。</p>
+          <p class="wordlist-note">默写和听写里写错的词会自动攒到这儿，存在云端，关掉再打开还在。点下面的按钮专门练这些词：练的时候答对了，这个词就从错题集里去掉。词多的时候用下面的页码翻页看。</p>
           <button type="button" class="btn btn-primary" id="btn-wb-practice">练一练错题</button>
           <ol id="wb-items"></ol>
+          <div class="wl-pager" id="wb-pager"></div>
         </div>
         <div class="all-right" id="wb-empty" hidden>还没有错词，错题集是空的</div>
       </section>
@@ -1342,7 +1554,14 @@
 
         <div class="tiers" id="tiers"></div>
 
-        <div id="wrong-zone"></div>
+        <div class="result-zone">
+          <div class="zone-head">
+            <h2 class="zone-title" id="zone-title">错词回顾</h2>
+            <button type="button" class="zone-toggle" id="zone-toggle" hidden>看最近成绩</button>
+          </div>
+          <div id="wrong-zone"></div>
+          <div class="history-zone" id="history-zone" hidden></div>
+        </div>
 
         <div class="result-actions">
           <button type="button" class="btn btn-primary" id="btn-retry-wrong" hidden>只练错词</button>
@@ -1350,7 +1569,6 @@
           <button type="button" class="btn btn-ghost" id="btn-again">再来一遍（全部 70 词）</button>
           <button type="button" class="btn btn-ghost" id="btn-again-random">再随机 25 个</button>
         </div>
-        <div class="history-zone" id="history-zone" hidden></div>
         <p class="footer-note">Unit 4 · Social media matters · New words（p.85–87、p.98）</p>
       </section>
 
@@ -1577,13 +1795,45 @@
       window.addEventListener("load", function () { moveModePill(false); });
       moveModePill(false);
 
+      /* word list group tabs: three fixed panels （单词组 1 / 单词组 2 / 短语）, one on screen at a time.
+         Page size adapts to the viewport height so a full page of rows always fits without scrolling. */
+      function listPageSize() {
+        var h = window.innerHeight || 844;
+        return h <= 700 ? 6 : h <= 790 ? 8 : 10;
+      }
+      (function () {
+        var tabs = document.querySelectorAll("[data-wl-tab]");
+        var panels = [$("wl-panel-0"), $("wl-panel-1"), $("wl-panel-2")];
+        function selectTab(i, focus) {
+          tabs.forEach(function (t, k) {
+            var on = k === i;
+            t.setAttribute("aria-selected", on ? "true" : "false");
+            t.tabIndex = on ? 0 : -1;
+            if (on && focus) t.focus();
+          });
+          panels.forEach(function (p, k) { if (p) p.hidden = k !== i; });
+          var panel = panels[i];
+          if (panel) {
+            var sec = panel.querySelector(".wordlist");
+            if (sec) sec.classList.add("in-view");
+          }
+        }
+        tabs.forEach(function (t, i) {
+          t.addEventListener("click", function () { selectTab(i, false); });
+          t.addEventListener("keydown", function (e) {
+            var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if (d) { e.preventDefault(); selectTab((i + d + tabs.length) % tabs.length, true); }
+          });
+        });
+      })();
+
       /* word list on its own page, built from the same WORDS data */
       (function () {
         var wlReduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var section = document.querySelector("#screen-wordlist .wordlist");
         var ol = $("wordlist-items");
         var pager = $("wl-pager");
-        var PAGE_SIZE = 10;
+        var PAGE_SIZE = listPageSize();
         var WL_WORDS = WORDS.slice(0, 51);
         var pageCount = Math.ceil(WL_WORDS.length / PAGE_SIZE);
         var wlPage = 0;
@@ -1649,7 +1899,7 @@
         var section = ol.closest(".wordlist");
         var items = WORDS.slice(51);
         var OFFSET = 51;
-        var PAGE_SIZE = 10;
+        var PAGE_SIZE = listPageSize();
         var pageCount = Math.ceil(items.length / PAGE_SIZE);
         var page = 0;
         var CHEV_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
@@ -1782,23 +2032,53 @@
         }
         window.speechSynthesis.speak(u);
       }
+      /* phrases are paged like the word groups, so the 短语 tab also fits one screen without scrolling */
       (function renderPhrases() {
         var ol = $("phraselist-items");
+        var pager = $("phraselist-pager");
         if (!ol) return;
-        var html = "";
-        PHRASES.forEach(function (p, i) {
-          html += '<li style="--i:' + i + '"><span class="wl-num">' + (i + 1) + '</span>' +
-            '<span class="wl-main"><span class="wl-word">' + esc(p.en) + "</span>" +
-            '<span class="wl-cn">' + esc(p.cn) + "</span></span>" +
-            '<button type="button" class="speak-mini" data-ph-speak="' + i + '" aria-label="听 ' + esc(p.en) + ' 的发音">' + ICONS.speaker + "</button></li>";
-        });
-        ol.innerHTML = html;
-        ol.querySelectorAll("[data-ph-speak]").forEach(function (b) {
-          b.addEventListener("click", function () {
-            var p = PHRASES[parseInt(b.getAttribute("data-ph-speak"), 10)];
-            if (p) speakPhrase(p.say, b);
+        var PAGE_SIZE = listPageSize();
+        var pageCount = Math.ceil(PHRASES.length / PAGE_SIZE);
+        var page = 0;
+        var CHEV_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+        var CHEV_R = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+        function render() {
+          var start = page * PAGE_SIZE;
+          var html = "";
+          PHRASES.slice(start, start + PAGE_SIZE).forEach(function (p, k) {
+            var i = start + k;
+            html += '<li style="--i:' + k + '"><span class="wl-num">' + (i + 1) + '</span>' +
+              '<span class="wl-main"><span class="wl-word">' + esc(p.en) + "</span>" +
+              '<span class="wl-cn">' + esc(p.cn) + "</span></span>" +
+              '<button type="button" class="speak-mini" data-ph-speak="' + i + '" aria-label="听 ' + esc(p.en) + ' 的发音">' + ICONS.speaker + "</button></li>";
           });
-        });
+          ol.innerHTML = html;
+          ol.querySelectorAll("[data-ph-speak]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var p = PHRASES[parseInt(b.getAttribute("data-ph-speak"), 10)];
+              if (p) speakPhrase(p.say, b);
+            });
+          });
+          if (!pager) return;
+          var ph = '<button type="button" class="wl-page-btn" data-ph-prev aria-label="上一页"' + (page === 0 ? " disabled" : "") + ">" + CHEV_L + "</button>";
+          for (var p2 = 0; p2 < pageCount; p2++) {
+            ph += '<button type="button" class="wl-page-btn' + (p2 === page ? " current" : "") + '" data-ph-page="' + p2 + '"' +
+              (p2 === page ? ' aria-current="page"' : "") + ' aria-label="第 ' + (p2 + 1) + ' 页">' + (p2 + 1) + "</button>";
+          }
+          ph += '<button type="button" class="wl-page-btn" data-ph-next aria-label="下一页"' + (page === pageCount - 1 ? " disabled" : "") + ">" + CHEV_R + "</button>";
+          pager.innerHTML = ph;
+          pager.querySelector("[data-ph-prev]").addEventListener("click", function () { go(page - 1); });
+          pager.querySelector("[data-ph-next]").addEventListener("click", function () { go(page + 1); });
+          pager.querySelectorAll("[data-ph-page]").forEach(function (b) {
+            b.addEventListener("click", function () { go(parseInt(b.getAttribute("data-ph-page"), 10)); });
+          });
+        }
+        function go(p) {
+          if (p < 0 || p >= pageCount || p === page) return;
+          page = p;
+          render();
+        }
+        render();
       })();
 
       var quiz = null;
@@ -1912,6 +2192,13 @@
         }
         saveCloud();
       }
+      /* 错题集 is paged like the word list, never scrolled: the page size adapts to the
+         viewport height so a full page of rows always fits on one phone screen. */
+      var wbPage = 0;
+      function wbPageSize() {
+        var h = window.innerHeight || 844;
+        return h <= 700 ? 5 : h <= 790 ? 6 : 7;
+      }
       function renderWrongBook() {
         var items = [];
         store.wrongBook.forEach(function (w) { if (WORD_MAP[w]) items.push(WORD_MAP[w]); });
@@ -1925,9 +2212,15 @@
         if (empty) empty.hidden = items.length !== 0;
         var ol = $("wb-items");
         if (!ol) return;
+        var size = wbPageSize();
+        var pageCount = Math.max(1, Math.ceil(items.length / size));
+        if (wbPage >= pageCount) wbPage = pageCount - 1;
+        if (wbPage < 0) wbPage = 0;
+        var start = wbPage * size;
         var html = "";
-        items.forEach(function (item, i) {
-          html += '<li style="--i:' + i + '"><span class="wl-num">' + (i + 1) + '</span>' +
+        items.slice(start, start + size).forEach(function (item, k) {
+          var i = start + k;
+          html += '<li style="--i:' + k + '"><span class="wl-num">' + (i + 1) + '</span>' +
             '<span class="wl-main"><span class="wl-word">' + esc(item.w) + "</span> " +
             (item.ph ? '<span class="wl-ph">' + esc(item.ph) + "</span> " : "") +
             '<span class="wl-pos">' + esc(item.pos) + "</span>" +
@@ -1941,6 +2234,35 @@
             if (it) playWord(it, b);
           });
         });
+        var pager = $("wb-pager");
+        if (pager) {
+          if (pageCount <= 1) {
+            pager.innerHTML = "";
+          } else {
+            var CHEV_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+            var CHEV_R = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+            var ph = '<button type="button" class="wl-page-btn" data-wb-prev aria-label="上一页"' + (wbPage === 0 ? " disabled" : "") + ">" + CHEV_L + "</button>";
+            for (var p = 0; p < pageCount; p++) {
+              ph += '<button type="button" class="wl-page-btn' + (p === wbPage ? " current" : "") + '" data-wb-page="' + p + '"' +
+                (p === wbPage ? ' aria-current="page"' : "") + ' aria-label="第 ' + (p + 1) + ' 页">' + (p + 1) + "</button>";
+            }
+            ph += '<button type="button" class="wl-page-btn" data-wb-next aria-label="下一页"' + (wbPage === pageCount - 1 ? " disabled" : "") + ">" + CHEV_R + "</button>";
+            pager.innerHTML = ph;
+            pager.querySelector("[data-wb-prev]").addEventListener("click", function () { goWbPage(wbPage - 1); });
+            pager.querySelector("[data-wb-next]").addEventListener("click", function () { goWbPage(wbPage + 1); });
+            pager.querySelectorAll("[data-wb-page]").forEach(function (b) {
+              b.addEventListener("click", function () { goWbPage(parseInt(b.getAttribute("data-wb-page"), 10)); });
+            });
+          }
+        }
+      }
+      function goWbPage(p) {
+        var count = 0;
+        store.wrongBook.forEach(function (w) { if (WORD_MAP[w]) count++; });
+        var pageCount = Math.max(1, Math.ceil(count / wbPageSize()));
+        if (p < 0 || p >= pageCount || p === wbPage) return;
+        wbPage = p;
+        renderWrongBook();
       }
       function fmtRecordTime(t) {
         var d = new Date(t);
@@ -1951,7 +2273,7 @@
         var zone = $("history-zone");
         if (!zone) return;
         if (!store.records.length) { zone.hidden = true; zone.innerHTML = ""; return; }
-        var html = "<h2>最近成绩</h2>";
+        var html = "";
         store.records.slice(0, 5).forEach(function (r) {
           html += '<div class="history-row"><span class="h-date">' + esc(fmtRecordTime(r.t)) + '</span>' +
             '<span class="h-mode">' + esc(r.mode || "默写") + '</span>' +
@@ -2267,6 +2589,90 @@
         }
       });
 
+      /* result zone: 错词回顾 and 最近成绩 share one fixed zone under the score head.
+         The wrong-word review is paged (never scrolled); the toggle in the zone head
+         swaps the zone between the review and the recent-score list. */
+      var resultView = "wrong";
+      var wrongPage = 0;
+      function wrongPageSize() {
+        var h = window.innerHeight || 844;
+        return h <= 700 ? 2 : 3;
+      }
+      function renderWrongReview() {
+        var wz = $("wrong-zone");
+        if (!wz || !quiz) return;
+        if (quiz.wrong.length === 0) {
+          wz.innerHTML = '<div class="all-right">一个没错，全对了</div>';
+          return;
+        }
+        var size = wrongPageSize();
+        var pageCount = Math.ceil(quiz.wrong.length / size);
+        if (wrongPage >= pageCount) wrongPage = pageCount - 1;
+        if (wrongPage < 0) wrongPage = 0;
+        var start = wrongPage * size;
+        var CHEV_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+        var CHEV_R = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+        var html = "";
+        quiz.wrong.slice(start, start + size).forEach(function (wr, k) {
+          var i = start + k;
+          html += '<div class="wrong-item"><span class="wi-main">' +
+            '<span class="w">' + esc(wr.item.w) + "</span> " +
+            (wr.item.ph ? '<span class="ph">' + esc(wr.item.ph) + "</span>" : "") +
+            '<span class="wi-cn">' + esc(wr.item.cn) + '</span>' +
+            '<span class="wi-hers">你写的是：<span class="hers">' + esc(wr.typed) + "</span></span></span>" +
+            '<button type="button" class="speak-mini" data-wrong-speak="' + i + '" aria-label="听 ' + esc(wr.item.w) + ' 的发音">' + ICONS.speaker + "</button></div>";
+        });
+        if (pageCount > 1) {
+          html += '<div class="wl-pager">';
+          html += '<button type="button" class="wl-page-btn" data-wr-prev aria-label="上一页"' + (wrongPage === 0 ? " disabled" : "") + ">" + CHEV_L + "</button>";
+          for (var p = 0; p < pageCount; p++) {
+            html += '<button type="button" class="wl-page-btn' + (p === wrongPage ? " current" : "") + '" data-wr-page="' + p + '"' +
+              (p === wrongPage ? ' aria-current="page"' : "") + ' aria-label="第 ' + (p + 1) + ' 页">' + (p + 1) + "</button>";
+          }
+          html += '<button type="button" class="wl-page-btn" data-wr-next aria-label="下一页"' + (wrongPage === pageCount - 1 ? " disabled" : "") + ">" + CHEV_R + "</button>";
+          html += "</div>";
+        }
+        wz.innerHTML = html;
+        wz.querySelectorAll("[data-wrong-speak]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var wr = quiz.wrong[parseInt(b.getAttribute("data-wrong-speak"), 10)];
+            if (wr) playWord(wr.item, b);
+          });
+        });
+        var prev = wz.querySelector("[data-wr-prev]");
+        var next = wz.querySelector("[data-wr-next]");
+        if (prev) prev.addEventListener("click", function () { wrongPage--; renderWrongReview(); });
+        if (next) next.addEventListener("click", function () { wrongPage++; renderWrongReview(); });
+        wz.querySelectorAll("[data-wr-page]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            wrongPage = parseInt(b.getAttribute("data-wr-page"), 10);
+            renderWrongReview();
+          });
+        });
+      }
+      function setupResultZone() {
+        var title = $("zone-title");
+        var toggle = $("zone-toggle");
+        var hz = $("history-zone");
+        var hasHistory = store.records.length > 0;
+        if (resultView === "history" && !hasHistory) resultView = "wrong";
+        if (title) {
+          title.textContent = resultView === "history"
+            ? "最近成绩"
+            : "错词回顾" + (quiz && quiz.wrong.length ? "（" + quiz.wrong.length + " 个）" : "");
+        }
+        if (toggle) {
+          toggle.hidden = !hasHistory;
+          toggle.textContent = resultView === "history" ? "看错词回顾" : "看最近成绩";
+        }
+        $("wrong-zone").hidden = resultView !== "wrong";
+        if (hz) hz.hidden = resultView !== "history" || !hasHistory;
+      }
+      $("zone-toggle").addEventListener("click", function () {
+        resultView = resultView === "wrong" ? "history" : "wrong";
+        setupResultZone();
+      });
+
       function showResult() {
         var total = quiz.queue.length;
         /* rewards are judged on the number of correct answers */
@@ -2301,27 +2707,10 @@
         });
         $("tiers").innerHTML = tiersHtml;
 
-        var wz = $("wrong-zone");
-        if (quiz.wrong.length === 0) {
-          wz.innerHTML = '<div class="all-right">一个没错，全对了</div>';
-        } else {
-          var html = '<div class="wrong-review"><h2>错词回顾（' + quiz.wrong.length + ' 个）</h2>';
-          quiz.wrong.forEach(function (wr, i) {
-            html += '<div class="wrong-item"><span class="wi-main">' +
-              '<span class="w">' + esc(wr.item.w) + "</span> " +
-              (wr.item.ph ? '<span class="ph">' + esc(wr.item.ph) + "</span>" : "") + "<br>" +
-              esc(wr.item.cn) + "<br>你写的是：<span class=\"hers\">" + esc(wr.typed) + "</span></span>" +
-              '<button type="button" class="speak-mini" data-wrong-speak="' + i + '" aria-label="听 ' + esc(wr.item.w) + ' 的发音">' + ICONS.speaker + "</button></div>";
-          });
-          html += "</div>";
-          wz.innerHTML = html;
-          wz.querySelectorAll("[data-wrong-speak]").forEach(function (b) {
-            b.addEventListener("click", function () {
-              var wr = quiz.wrong[parseInt(b.getAttribute("data-wrong-speak"), 10)];
-              playWord(wr.item, b);
-            });
-          });
-        }
+        wrongPage = 0;
+        resultView = "wrong";
+        renderWrongReview();
+        setupResultZone();
 
         var retryBtn = $("btn-retry-wrong");
         retryBtn.hidden = quiz.wrong.length === 0;
