@@ -1004,6 +1004,182 @@
         button.pressing { transition: none; }
       }
 
+      /* ---------- progress dashboard （我的进度） ---------- */
+      #screen-progress .wb-back { margin-bottom: 14px; }
+      .prog-title { font-size: 24px; font-weight: 800; margin: 0 0 12px; }
+      .prog-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .prog-stat { background: var(--pink-softer); border-radius: var(--radius-inner); padding: 12px 8px 11px; text-align: center; }
+      .prog-stat-num { display: block; font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--pink-deep); }
+      .prog-stat-num small { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+      .prog-stat-label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-top: 2px; }
+      .prog-goal { margin-top: 12px; background: var(--pink-softer); border-radius: var(--radius-inner); padding: 13px 14px; }
+      .prog-goal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .prog-goal-title { font-size: 16px; font-weight: 800; }
+      .goal-toggle { flex: none; display: flex; background: var(--card); border-radius: 999px; padding: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+      .goal-opt {
+        font: inherit; font-size: 13px; font-weight: 800; border: 0; background: none;
+        color: var(--ink-soft); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+        transition: background-color .25s var(--ease), color .25s var(--ease), transform .18s var(--ease);
+      }
+      .goal-opt:active { transform: scale(.95); }
+      .goal-opt:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .goal-opt[aria-pressed="true"] { background: var(--pink); color: #fff; }
+      .prog-bar { height: 10px; background: var(--pink-soft); border-radius: 999px; overflow: hidden; margin-top: 11px; }
+      .prog-bar-fill { height: 100%; background: var(--pink); border-radius: 999px; width: 0%; transition: width .5s var(--spring); }
+      .prog-goal-text { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
+      .prog-goal-text.done { color: var(--good); }
+      .prog-chart-zone { margin-top: 16px; }
+      .prog-chart-zone h3, .prog-cal-zone h3 { font-size: 15.5px; font-weight: 800; margin: 0; }
+      .prog-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+      .prog-legend { display: flex; gap: 12px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .prog-legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .lg-bar { width: 10px; height: 10px; border-radius: 3px; background: var(--pink); display: inline-block; }
+      .lg-line { width: 14px; height: 3px; border-radius: 2px; background: var(--gold); display: inline-block; }
+      #prog-chart svg { display: block; width: 100%; height: auto; }
+      .prog-acc-row { display: flex; }
+      .prog-acc-row span { flex: 1; text-align: center; font-size: 11.5px; font-weight: 800; color: var(--gold); }
+      .prog-acc-row span.none { color: var(--ink-soft); font-weight: 600; }
+      .prog-cal-zone { margin-top: 16px; }
+      .prog-cal { display: flex; gap: 5px; margin-top: 9px; }
+      .prog-day {
+        flex: 1; aspect-ratio: 1; max-height: 34px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 9px; background: var(--pink-softer); color: var(--ink-soft);
+        font-size: 12px; font-weight: 700;
+      }
+      .prog-day.done { background: var(--pink); color: #fff; font-weight: 800; }
+      .prog-day.today { box-shadow: inset 0 0 0 2px var(--pink-deep); }
+      @media (prefers-reduced-motion: reduce) {
+        .prog-bar-fill, .goal-opt { transition: none; }
+      }
+
+      /* ---------- motion everywhere: no page, button or card sits still ----------
+         Three layers, all respecting prefers-reduced-motion:
+         1) switching screens: the incoming card rises/fades in and its blocks stagger in under it;
+         2) the start screen's #216 entrance now covers the head, setup panel and all four entries too,
+            not only the main buttons;
+         3) every dynamically rendered card (deck cards, options, tiles, rows, feedback, done panels)
+            carries its own entrance animation, so re-renders animate without any JS help. */
+      @keyframes screen-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+      @keyframes child-in { from { opacity: 0; transform: translateY(12px); } }
+      @keyframes pop-in { from { opacity: 0; transform: scale(.92) translateY(8px); } }
+      @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+      @keyframes fade-in { from { opacity: 0; } }
+      @keyframes score-pop { from { opacity: 0; transform: scale(.55); } }
+      @keyframes bar-grow { from { transform: scaleY(0); } }
+      @keyframes swap-in { from { opacity: 0; transform: translateY(7px); } }
+      section.card.screen-in { animation: screen-in .45s var(--ease) backwards; }
+      section.card.screen-in:not(#screen-start) > * { animation: child-in .5s var(--spring) backwards; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(2) { animation-delay: .05s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(3) { animation-delay: .10s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(4) { animation-delay: .15s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(5) { animation-delay: .20s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(6) { animation-delay: .25s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(7) { animation-delay: .30s; }
+      section.card.screen-in:not(#screen-start) > *:nth-child(8) { animation-delay: .35s; }
+      /* start screen: the whole page joins the #216 staggered entrance */
+      #screen-start .start-head { --d: 0; }
+      #screen-start .setup-panel { --d: 90; }
+      #screen-start .random25-reward { --d: 370; }
+      #screen-start .section-label { --d: 500; }
+      #screen-start .entry-stack .wb-entry:nth-child(1) { --d: 570; }
+      #screen-start .entry-stack .wb-entry:nth-child(2) { --d: 650; }
+      #screen-start .entry-stack .wb-entry:nth-child(3) { --d: 730; }
+      #screen-start .entry-stack .wb-entry:nth-child(4) { --d: 810; }
+      #screen-start.entering .start-head,
+      #screen-start.entering .setup-panel,
+      #screen-start.entering .random25-reward,
+      #screen-start.entering .section-label,
+      #screen-start.entering .wb-entry {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity .55s var(--ease), transform .7s cubic-bezier(.2,.8,.2,1);
+        transition-delay: calc(var(--d, 0) * 1ms);
+      }
+      #screen-start.entering.is-in .start-head,
+      #screen-start.entering.is-in .setup-panel,
+      #screen-start.entering.is-in .random25-reward,
+      #screen-start.entering.is-in .section-label,
+      #screen-start.entering.is-in .wb-entry { opacity: 1; transform: none; }
+      #screen-start.is-snap .start-head,
+      #screen-start.is-snap .setup-panel,
+      #screen-start.is-snap .random25-reward,
+      #screen-start.is-snap .section-label,
+      #screen-start.is-snap .wb-entry { transition: none !important; }
+      /* per-question swap on the quiz prompt and the flashcard stage */
+      .swap-in { animation: swap-in .35s var(--ease) backwards; }
+      /* (word-list tab panels get .swap-in from selectTab when switched to) */
+      /* play-screen pieces: every render pops in */
+      .deck-card { animation: pop-in .38s var(--spring) backwards; transition: transform .25s var(--spring); }
+      .deck-card:active { transform: scale(.98); }
+      .choice-prompt, .timer-track { animation: rise-in .4s var(--spring) backwards; }
+      .blank-pattern { animation: pop-in .4s var(--spring) backwards; }
+      .opt-btn { animation: pop-in .38s var(--spring) backwards; }
+      .opt-grid .opt-btn:nth-child(2) { animation-delay: .06s; }
+      .opt-grid .opt-btn:nth-child(3) { animation-delay: .12s; }
+      .opt-grid .opt-btn:nth-child(4) { animation-delay: .18s; }
+      .match-tile { animation: pop-in .35s var(--spring) backwards; }
+      .match-grid .match-tile:nth-child(even) { animation-delay: .05s; }
+      .match-grid .match-tile:nth-child(3n) { animation-delay: .10s; }
+      .match-grid .match-tile:nth-child(n+13) { animation-delay: .15s; }
+      .group-row { animation: rise-in .4s var(--spring) backwards; }
+      .group-list .group-row:nth-child(2) { animation-delay: .05s; }
+      .group-list .group-row:nth-child(3) { animation-delay: .10s; }
+      .group-list .group-row:nth-child(4) { animation-delay: .15s; }
+      .group-list .group-row:nth-child(5) { animation-delay: .20s; }
+      .group-list .group-row:nth-child(6) { animation-delay: .25s; }
+      .group-list .group-row:nth-child(7) { animation-delay: .30s; }
+      .fc-mode-btn { animation: rise-in .4s var(--spring) backwards; }
+      .fc-menu-grid .fc-mode-btn:nth-child(2) { animation-delay: .05s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(3) { animation-delay: .10s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(4) { animation-delay: .15s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(5) { animation-delay: .20s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(6) { animation-delay: .25s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(7) { animation-delay: .30s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(8) { animation-delay: .35s; }
+      .fc-menu-grid .fc-mode-btn:nth-child(9) { animation-delay: .40s; }
+      .done-panel { animation: pop-in .45s var(--spring) backwards; }
+      /* quiz + spell feedback and the next button pop in each time they appear */
+      .feedback { animation: pop-in .35s var(--spring) backwards; }
+      .btn-next { animation: pop-in .35s var(--spring) backwards; }
+      /* result screen: score pops, banner follows, review rows and history rows stagger */
+      .big-score { animation: score-pop .55s var(--spring) .10s backwards; }
+      .shot-banner { animation: pop-in .5s var(--spring) .22s backwards; }
+      .wrong-item { animation: rise-in .4s var(--spring) backwards; }
+      #wrong-zone .wrong-item:nth-child(2) { animation-delay: .07s; }
+      #wrong-zone .wrong-item:nth-child(3) { animation-delay: .14s; }
+      .history-row { animation: rise-in .4s var(--spring) backwards; }
+      #history-zone .history-row:nth-child(2) { animation-delay: .06s; }
+      #history-zone .history-row:nth-child(3) { animation-delay: .12s; }
+      #history-zone .history-row:nth-child(4) { animation-delay: .18s; }
+      #history-zone .history-row:nth-child(5) { animation-delay: .24s; }
+      .all-right { animation: pop-in .4s var(--spring) backwards; }
+      /* progress dashboard: stat cards pop, calendar days ripple, chart bars grow */
+      .prog-stat { animation: pop-in .45s var(--spring) backwards; }
+      .prog-stats .prog-stat:nth-child(2) { animation-delay: .07s; }
+      .prog-stats .prog-stat:nth-child(3) { animation-delay: .14s; }
+      .prog-day { animation: pop-in .35s var(--spring) backwards; }
+      .prog-cal .prog-day:nth-child(2) { animation-delay: .03s; }
+      .prog-cal .prog-day:nth-child(3) { animation-delay: .06s; }
+      .prog-cal .prog-day:nth-child(4) { animation-delay: .09s; }
+      .prog-cal .prog-day:nth-child(5) { animation-delay: .12s; }
+      .prog-cal .prog-day:nth-child(6) { animation-delay: .15s; }
+      .prog-cal .prog-day:nth-child(7) { animation-delay: .18s; }
+      .prog-cal .prog-day:nth-child(n+8) { animation-delay: .21s; }
+      #prog-chart rect { transform-box: fill-box; transform-origin: 50% 100%; animation: bar-grow .55s var(--spring) backwards; }
+      #prog-chart polyline, #prog-chart circle { animation: fade-in .6s var(--ease) .25s backwards; }
+      @media (prefers-reduced-motion: reduce) {
+        section.card.screen-in, section.card.screen-in > *, .swap-in,
+        .deck-card, .choice-prompt, .timer-track, .blank-pattern, .opt-btn, .match-tile,
+        .group-row, .fc-mode-btn, .done-panel, .feedback, .btn-next, .big-score, .shot-banner,
+        .wrong-item, .history-row, .all-right, .prog-stat, .prog-day,
+        #prog-chart rect, #prog-chart polyline, #prog-chart circle { animation: none !important; }
+        .deck-card { transition: none; }
+        #screen-start.entering .start-head, #screen-start.entering .setup-panel,
+        #screen-start.entering .random25-reward, #screen-start.entering .section-label,
+        #screen-start.entering .wb-entry { transition: none; }
+      }
+
       /* ---------- phone app shell: the page itself never scrolls, every screen fills one viewport ----------
          Each screen card becomes a full-height flex column. Sections sized to fit simply sit in place;
          every long list is paged to fit the screen instead of scrolling: 单词表 switches between
@@ -1083,8 +1259,7 @@
         }
         #screen-start .wb-entry .wb-chev { display: none; }
         #screen-start .wb-count { font-size: 12px; padding: 3px 10px; }
-        #btn-open-wrongbook { grid-column: 1 / -1; flex-direction: row; align-items: center; }
-        #btn-open-wrongbook .wb-entry-sub { -webkit-line-clamp: 1; }
+        /* entries are a 2x2 grid now （闪卡 / 单词表 / 错题集 / 我的进度）, so the wrong book no longer spans full width */
 
         /* ----- quiz screen: prompt, input and actions fixed; the feedback block is the only part allowed to shrink ----- */
         #screen-quiz > * { flex: none; }
@@ -1200,6 +1375,18 @@
         #screen-result .result-actions { margin-top: 12px; flex: none; gap: 8px; grid-template-columns: 1fr 1fr; }
         #screen-result .result-actions .btn { min-height: 48px; font-size: 15px; padding: 10px 8px; }
         #screen-result .footer-note { display: none; }
+
+        /* ----- progress dashboard: stats, goal and calendar fixed; the chart zone absorbs the leftover height ----- */
+        #screen-progress .wb-back { margin-bottom: 10px; }
+        #screen-progress .prog-title { font-size: 21px; margin-bottom: 10px; flex: none; }
+        #screen-progress .prog-stats { flex: none; gap: 7px; }
+        #screen-progress .prog-stat { padding: 9px 6px 8px; }
+        #screen-progress .prog-stat-num { font-size: 21px; }
+        #screen-progress .prog-goal { flex: none; margin-top: 10px; padding: 11px 12px; }
+        #screen-progress .prog-chart-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; margin-top: 10px; }
+        #screen-progress .prog-cal-zone { flex: none; margin-top: 10px; }
+        #screen-progress .prog-cal { margin-top: 7px; }
+        #screen-progress .prog-day { border-radius: 8px; font-size: 11.5px; }
       }
       /* very short phones (browser chrome eating the viewport): collapse the last secondary bits */
       @media (max-width: 480px) and (max-height: 700px) {
@@ -1319,6 +1506,15 @@
           <span class="wb-count" id="wb-entry-count">0 个错词</span>
           <svg class="wb-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+
+        <button type="button" class="wb-entry" id="btn-open-progress">
+          <span class="wb-entry-main">
+            <span class="wb-entry-title">我的进度</span>
+            <span class="wb-entry-sub" id="prog-entry-sub">每天练了多少、正确率走势、连续打卡几天，都在这儿看</span>
+          </span>
+          <span class="wb-count" id="prog-entry-count">还没打卡</span>
+          <svg class="wb-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         </div>
 
       </section>
@@ -1349,7 +1545,7 @@
           <div class="wordlist-head">
             <h2>单词表 · New words 第二组（19 个）</h2>
           </div>
-          <p class="wordlist-note">课本 98 页新加的 19 个，也算进默写，序号接着前面的排，从 52 到 70。这组没有录音，点小喇叭是手机朗读的声音，和前面的录音不太一样。</p>
+          <p class="wordlist-note">课本 98 页新加的 19 个，也算进默写，序号接着前面的排，从 52 到 70。点小喇叭能听发音。</p>
           <ol id="wordlist2-items"></ol>
           <div class="wl-pager" id="wl-pager2"></div>
         </div>
@@ -1492,6 +1688,54 @@
           <div class="wl-pager" id="wb-pager"></div>
         </div>
         <div class="all-right" id="wb-empty" hidden>还没有错词，错题集是空的</div>
+      </section>
+
+      <!-- ================= 我的进度页 ================= -->
+      <section class="card" id="screen-progress" hidden>
+        <button type="button" class="wb-back" id="btn-prog-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>返回上一页</button>
+
+        <h2 class="prog-title">我的进度</h2>
+
+        <div class="prog-stats">
+          <div class="prog-stat">
+            <span class="prog-stat-num"><span id="prog-streak">0</span><small> 天</small></span>
+            <span class="prog-stat-label">连续打卡</span>
+          </div>
+          <div class="prog-stat">
+            <span class="prog-stat-num"><span id="prog-today">0</span><small> 个</small></span>
+            <span class="prog-stat-label">今日已练</span>
+          </div>
+          <div class="prog-stat">
+            <span class="prog-stat-num" id="prog-acc">—</span>
+            <span class="prog-stat-label">累计正确率</span>
+          </div>
+        </div>
+
+        <div class="prog-goal">
+          <div class="prog-goal-head">
+            <span class="prog-goal-title">今日小目标</span>
+            <div class="goal-toggle" role="group" aria-label="每天练多少个算打卡">
+              <button type="button" class="goal-opt" data-goal="10" aria-pressed="true">每天 10 个</button>
+              <button type="button" class="goal-opt" data-goal="25" aria-pressed="false">每天 25 个</button>
+            </div>
+          </div>
+          <div class="prog-bar"><div class="prog-bar-fill" id="prog-goal-fill"></div></div>
+          <p class="prog-goal-text" id="prog-goal-text">今天还没开始练，先来一组吧</p>
+        </div>
+
+        <div class="prog-chart-zone">
+          <div class="prog-chart-head">
+            <h3>最近 7 天</h3>
+            <div class="prog-legend"><span><i class="lg-bar"></i>练了几个</span><span><i class="lg-line"></i>正确率</span></div>
+          </div>
+          <div id="prog-chart"></div>
+          <div class="prog-acc-row" id="prog-acc-row"></div>
+        </div>
+
+        <div class="prog-cal-zone">
+          <h3>最近两周打卡</h3>
+          <div class="prog-cal" id="prog-cal"></div>
+        </div>
       </section>
 
       <!-- ================= 成绩页 ================= -->
@@ -1640,25 +1884,25 @@
         { w: "undermine",   ph: "/ˌʌndəˈmaɪn/",     pos: "vt.",       cn: "逐渐削弱（或损害）", audio: "undermine" },
         { w: "compulsive",  ph: "/kəmˈpʌlsɪv/",     pos: "adj.",      cn: "难以抑制的；冲动的", audio: "compulsive" },
         { w: "extent",      ph: "/ɪkˈstent/",       pos: "n.",        cn: "程度；限度；范围", audio: "extent" },
-        { w: "glimpse",     ph: "/ɡlɪmps/",         pos: "n.",        cn: "一瞥；飞快的一看" },
-        { w: "install",     ph: "/ɪnˈstɔːl/",       pos: "vt.",       cn: "安装；设置" },
-        { w: "ensure",      ph: "/ɪnˈʃʊə/",         pos: "vt.",       cn: "确保；保证" },
-        { w: "evaluate",    ph: "/ɪˈvæljueɪt/",     pos: "vt.",       cn: "评估；评价" },
-        { w: "claim",       ph: "/kleɪm/",          pos: "vt. / n.",  cn: "声称；主张" },
-        { w: "indifference", ph: "/ɪnˈdɪfrəns/",    pos: "n.",        cn: "缺乏兴趣；漠不关心" },
-        { w: "contrast",    ph: "/kənˈtrɑːst/ /ˈkɒntrɑːst/", pos: "v. / n.", cn: "对比；差异" },
-        { w: "detail",      ph: "/ˈdiːteɪl/",       pos: "n. / vt.",  cn: "细节；详述" },
-        { w: "detailed",    ph: "/ˈdiːteɪld/",      pos: "a.",        cn: "详细的；详尽的" },
-        { w: "absolute",    ph: "/ˈæbsəluːt/",      pos: "a.",        cn: "完全的；绝对的" },
-        { w: "absolutely",  ph: "/ˈæbsəluːtli/",    pos: "ad.",       cn: "完全地；绝对" },
-        { w: "frank",       ph: "/fræŋk/",          pos: "a.",        cn: "坦率的；直言不讳的" },
-        { w: "frankly",     ph: "/ˈfræŋkli/",       pos: "ad.",       cn: "坦白说；坦率地说" },
-        { w: "reluctant",   ph: "/rɪˈlʌktənt/",     pos: "a.",        cn: "勉强的；不情愿的" },
-        { w: "switch",      ph: "/swɪtʃ/",          pos: "vt. / n.",  cn: "改变；开关" },
-        { w: "harness",     ph: "/ˈhɑːnəs/",        pos: "vt.",       cn: "利用；控制" },
-        { w: "motive",      ph: "/ˈməʊtɪv/",        pos: "n.",        cn: "动机；原因" },
-        { w: "appealing",   ph: "/əˈpiːlɪŋ/",       pos: "a.",        cn: "有吸引力的；有趣的" },
-        { w: "forum",       ph: "/ˈfɔːrəm/",        pos: "n.",        cn: "论坛；研讨会" }
+        { w: "glimpse",     ph: "/ɡlɪmps/",         pos: "n.",        cn: "一瞥；飞快的一看", audio: "glimpse" },
+        { w: "install",     ph: "/ɪnˈstɔːl/",       pos: "vt.",       cn: "安装；设置", audio: "install" },
+        { w: "ensure",      ph: "/ɪnˈʃʊə/",         pos: "vt.",       cn: "确保；保证", audio: "ensure" },
+        { w: "evaluate",    ph: "/ɪˈvæljueɪt/",     pos: "vt.",       cn: "评估；评价", audio: "evaluate" },
+        { w: "claim",       ph: "/kleɪm/",          pos: "vt. / n.",  cn: "声称；主张", audio: "claim" },
+        { w: "indifference", ph: "/ɪnˈdɪfrəns/",    pos: "n.",        cn: "缺乏兴趣；漠不关心", audio: "indifference" },
+        { w: "contrast",    ph: "/kənˈtrɑːst/ /ˈkɒntrɑːst/", pos: "v. / n.", cn: "对比；差异", audio: "contrast" },
+        { w: "detail",      ph: "/ˈdiːteɪl/",       pos: "n. / vt.",  cn: "细节；详述", audio: "detail" },
+        { w: "detailed",    ph: "/ˈdiːteɪld/",      pos: "a.",        cn: "详细的；详尽的", audio: "detailed" },
+        { w: "absolute",    ph: "/ˈæbsəluːt/",      pos: "a.",        cn: "完全的；绝对的", audio: "absolute" },
+        { w: "absolutely",  ph: "/ˈæbsəluːtli/",    pos: "ad.",       cn: "完全地；绝对", audio: "absolutely" },
+        { w: "frank",       ph: "/fræŋk/",          pos: "a.",        cn: "坦率的；直言不讳的", audio: "frank" },
+        { w: "frankly",     ph: "/ˈfræŋkli/",       pos: "ad.",       cn: "坦白说；坦率地说", audio: "frankly" },
+        { w: "reluctant",   ph: "/rɪˈlʌktənt/",     pos: "a.",        cn: "勉强的；不情愿的", audio: "reluctant" },
+        { w: "switch",      ph: "/swɪtʃ/",          pos: "vt. / n.",  cn: "改变；开关", audio: "switch" },
+        { w: "harness",     ph: "/ˈhɑːnəs/",        pos: "vt.",       cn: "利用；控制", audio: "harness" },
+        { w: "motive",      ph: "/ˈməʊtɪv/",        pos: "n.",        cn: "动机；原因", audio: "motive" },
+        { w: "appealing",   ph: "/əˈpiːlɪŋ/",       pos: "a.",        cn: "有吸引力的；有趣的", audio: "appealing" },
+        { w: "forum",       ph: "/ˈfɔːrəm/",        pos: "n.",        cn: "论坛；研讨会", audio: "forum" }
       ];
       var TIERS = [
         { n: 8,  name: "一包零食", icon: "snack" },
@@ -1682,9 +1926,21 @@
       };
 
       var $ = function (id) { return document.getElementById(id); };
-      var screens = { start: $("screen-start"), quiz: $("screen-quiz"), result: $("screen-result"), wordlist: $("screen-wordlist"), flash: $("screen-flash"), fcmenu: $("screen-fcmenu"), play: $("screen-play"), wrongbook: $("screen-wrongbook") };
+      var screens = { start: $("screen-start"), quiz: $("screen-quiz"), result: $("screen-result"), wordlist: $("screen-wordlist"), flash: $("screen-flash"), fcmenu: $("screen-fcmenu"), play: $("screen-play"), wrongbook: $("screen-wrongbook"), progress: $("screen-progress") };
       var currentScreen = "start";
       var navHistory = [];
+      /* screen-switch motion: the incoming card gets .screen-in (CSS animates the card
+         rising in and its blocks staggering under it); removed once the entrance settles */
+      var lastShown = "start";
+      var screenInTimer = null;
+      function enterScreen(el) {
+        if (!el) return;
+        el.classList.remove("screen-in");
+        void el.offsetWidth;
+        el.classList.add("screen-in");
+        clearTimeout(screenInTimer);
+        screenInTimer = setTimeout(function () { el.classList.remove("screen-in"); }, 1000);
+      }
       function show(name) {
         if (name !== currentScreen) {
           if (navHistory[navHistory.length - 1] !== currentScreen) navHistory.push(currentScreen);
@@ -1698,7 +1954,10 @@
         screens.fcmenu.hidden = name !== "fcmenu";
         screens.play.hidden = name !== "play";
         screens.wrongbook.hidden = name !== "wrongbook";
+        screens.progress.hidden = name !== "progress";
+        if (name === "progress") renderProgress();
         if (name === "start") playStartEntrance();
+        if (name !== lastShown) { lastShown = name; enterScreen(screens[name]); }
         window.scrollTo(0, 0);
       }
       function goBack() {
@@ -1747,7 +2006,7 @@
       var player = $("player");
       var currentSpeakBtns = [];
       function playWord(word, btn) {
-        /* the 19 words added from p.98 have no recording; the browser voice reads those instead */
+        /* every word has a recording under assets/audio; the browser voice is only a fallback */
         if (!word.audio) { speakPhrase(word.w, btn); return; }
         if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
         currentSpeakBtns.forEach(function (b) { b.classList.remove("playing"); });
@@ -1814,6 +2073,10 @@
           panels.forEach(function (p, k) { if (p) p.hidden = k !== i; });
           var panel = panels[i];
           if (panel) {
+            /* the newly shown panel slides/fades in on every tab switch */
+            panel.classList.remove("swap-in");
+            void panel.offsetWidth;
+            panel.classList.add("swap-in");
             var sec = panel.querySelector(".wordlist");
             if (sec) sec.classList.add("in-view");
           }
@@ -1891,7 +2154,7 @@
 
       })();
       /* second word-list group: the 19 words from p.98, numbered 52-70, same rows and pager as group 1;
-         they have no recording, so their speaker buttons go through playWord's browser-voice fallback */
+         they have recordings too, so their speaker buttons play the mp3 like group 1 */
       (function () {
         var ol = $("wordlist2-items");
         var pager = $("wl-pager2");
@@ -1973,6 +2236,13 @@
         $("btn-fc-prev").disabled = fcIdx === 0;
         $("btn-fc-prev").style.opacity = fcIdx === 0 ? "0.45" : "";
         $("btn-fc-next").textContent = fcIdx === WORDS.length - 1 ? "从头再来" : "下一张";
+        /* walking the deck swaps the card stage in afresh */
+        var scene = document.querySelector("#screen-flash .fc-scene");
+        if (scene) {
+          scene.classList.remove("swap-in");
+          void scene.offsetWidth;
+          scene.classList.add("swap-in");
+        }
       }
       $("fc-card").addEventListener("click", function () {
         fcFlipped = !fcFlipped;
@@ -2102,13 +2372,15 @@
       }
 
       /* ================= 云端存档 =================
-         错题集、闪卡闯关进度、成绩记录按名字存到云端，关掉页面再打开还在。
+         错题集、闪卡闯关进度、成绩记录、每日练习量和打卡目标按名字存到云端，关掉页面再打开还在。
          打开时先读云端恢复；答题、闯关、攒错题时把整份数据存回去。
          接口调不通也不拦页面：照常能用，只是这一程的进度先留在内存里。 */
       var API_BASE = "https://moxie-api.chatovo.workers.dev";
       var WORD_MAP = {};
       WORDS.forEach(function (wd) { WORD_MAP[wd.w] = wd; });
-      var store = { wrongBook: [], records: [] };
+      /* daily: { "2026-12-05": { n: 当天答了几题, c: 答对几题 } }，只留最近 60 天；
+         goal: 每天练满几个算打卡（10 或 25），和错题集一起存云端 */
+      var store = { wrongBook: [], records: [], daily: {}, goal: 10 };
       var cloud = { name: playerName(), ready: false, pending: false, timer: null };
 
       function snapshot() {
@@ -2116,7 +2388,9 @@
           wrongBook: store.wrongBook.slice(),
           fcUnlocked: fcUnlocked,
           fcGroupsDone: fcGroupsDone,
-          records: store.records.slice(0, 30)
+          records: store.records.slice(0, 30),
+          daily: store.daily,
+          goal: store.goal
         };
       }
       function saveCloud() {
@@ -2143,8 +2417,20 @@
           if (typeof data.fcUnlocked === "number" && data.fcUnlocked >= 1 && data.fcUnlocked <= 7) fcUnlocked = Math.floor(data.fcUnlocked);
           if (data.fcGroupsDone && typeof data.fcGroupsDone === "object") fcGroupsDone = data.fcGroupsDone;
           if (Array.isArray(data.records)) store.records = data.records.slice(0, 30);
+          if (data.daily && typeof data.daily === "object") {
+            var clean = {};
+            Object.keys(data.daily).forEach(function (k) {
+              var e = data.daily[k];
+              if (/^\d{4}-\d{2}-\d{2}$/.test(k) && e && typeof e.n === "number" && e.n > 0) {
+                clean[k] = { n: Math.floor(e.n), c: Math.max(0, Math.min(Math.floor(e.n), Math.floor(e.c || 0))) };
+              }
+            });
+            store.daily = clean;
+          }
+          if (data.goal === 10 || data.goal === 25) store.goal = data.goal;
         }
         renderWrongBook();
+        renderProgEntry();
       }
       function loadCloud() {
         var name = cloud.name;
@@ -2167,9 +2453,12 @@
         cloud.name = n;
         store.wrongBook = [];
         store.records = [];
+        store.daily = {};
+        store.goal = 10;
         fcUnlocked = 1;
         fcGroupsDone = {};
         renderWrongBook();
+        renderProgEntry();
         loadCloud();
       });
       /* 页面切到后台时把还没发出的存档立刻冲出去，别丢最后一题 */
@@ -2212,6 +2501,9 @@
         if (empty) empty.hidden = items.length !== 0;
         var ol = $("wb-items");
         if (!ol) return;
+        /* rows reuse the word list's staggered entrance */
+        var wbSec = ol.closest(".wordlist");
+        if (wbSec) wbSec.classList.add("in-view");
         var size = wbPageSize();
         var pageCount = Math.max(1, Math.ceil(items.length / size));
         if (wbPage >= pageCount) wbPage = pageCount - 1;
@@ -2284,6 +2576,142 @@
       }
       renderWrongBook();
       loadCloud();
+
+      /* ================= 进度看板 + 每日小目标 =================
+         每答一题（默写 / 听写 / 随机 25 / 错词重练 / 拼写填空 / 选词题）记一笔到今天：
+         n 是答了几题，c 是答对几题。当天答满目标（10 或 25）就算打卡，
+         连续打卡天数从今天往前数；今天还没达标时，从昨天接着数，不算断。 */
+      function dayKey(d) {
+        function p2(n) { return (n < 10 ? "0" : "") + n; }
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+      }
+      function todayEntry() { return store.daily[dayKey(new Date())] || { n: 0, c: 0 }; }
+      function dayDone(k) { var e = store.daily[k]; return !!e && e.n >= store.goal; }
+      function calcStreak() {
+        var s = 0, d = new Date();
+        if (!dayDone(dayKey(d))) d.setDate(d.getDate() - 1);
+        while (dayDone(dayKey(d))) { s++; d.setDate(d.getDate() - 1); }
+        return s;
+      }
+      function recordActivity(ok) {
+        var k = dayKey(new Date());
+        var e = store.daily[k];
+        if (!e) { e = { n: 0, c: 0 }; store.daily[k] = e; }
+        e.n++;
+        if (ok) e.c++;
+        var keys = Object.keys(store.daily).sort();
+        while (keys.length > 60) delete store.daily[keys.shift()];
+        saveCloud();
+        renderProgEntry();
+      }
+      /* 开始页入口上的小字和计数，跟着今天的进度走 */
+      function renderProgEntry() {
+        var badge = $("prog-entry-count");
+        var sub = $("prog-entry-sub");
+        if (!badge || !sub) return;
+        var t = todayEntry();
+        var streak = calcStreak();
+        if (dayDone(dayKey(new Date()))) {
+          badge.textContent = "今天已打卡";
+          sub.textContent = "今天练了 " + t.n + " 个，目标完成 · 连续打卡 " + streak + " 天";
+        } else if (t.n > 0) {
+          badge.textContent = "今日 " + t.n + " / " + store.goal;
+          sub.textContent = "今天还差 " + (store.goal - t.n) + " 个就打卡了 · 连续打卡 " + streak + " 天";
+        } else if (streak > 0) {
+          badge.textContent = "连打卡 " + streak + " 天";
+          sub.textContent = "今天还没练，练满 " + store.goal + " 个接着打卡，别断了";
+        } else {
+          badge.textContent = "还没打卡";
+          sub.textContent = "每天练了多少、正确率走势、连续打卡几天，都在这儿看";
+        }
+      }
+      function renderProgress() {
+        var t = todayEntry();
+        var streak = calcStreak();
+        var totalN = 0, totalC = 0;
+        Object.keys(store.daily).forEach(function (k) {
+          totalN += store.daily[k].n || 0;
+          totalC += store.daily[k].c || 0;
+        });
+        $("prog-streak").textContent = streak;
+        $("prog-today").textContent = t.n;
+        $("prog-acc").textContent = totalN ? Math.round(totalC / totalN * 100) + "%" : "—";
+        /* 今日小目标 */
+        var done = t.n >= store.goal;
+        $("prog-goal-fill").style.width = Math.min(100, Math.round(t.n / store.goal * 100)) + "%";
+        var gt = $("prog-goal-text");
+        gt.className = "prog-goal-text" + (done ? " done" : "");
+        gt.textContent = done
+          ? "今天练了 " + t.n + " 个，目标完成，已经打卡 · 连续打卡 " + streak + " 天"
+          : t.n > 0
+            ? "今天已练 " + t.n + " 个，还差 " + (store.goal - t.n) + " 个就打卡了"
+            : "今天还没开始练，练满 " + store.goal + " 个就算打卡";
+        document.querySelectorAll("[data-goal]").forEach(function (b) {
+          b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-goal"), 10) === store.goal ? "true" : "false");
+        });
+        renderProgVisuals();
+      }
+      /* 最近 7 天：柱子是当天练了几个（虚线是打卡目标），金点连线是当天正确率；
+         图下面一排百分数和柱子一一对着，免得看线猜数 */
+      function renderProgVisuals() {
+        var days = [];
+        for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+        var maxN = store.goal;
+        days.forEach(function (d) { var e = store.daily[dayKey(d)]; if (e && e.n > maxN) maxN = e.n; });
+        var W = 330, plotTop = 22, plotBot = 116;
+        var slot = W / 7, bw = 24;
+        var s = '<svg viewBox="0 0 ' + W + ' 142" role="img" aria-label="最近七天每天练了几个、正确率多少">';
+        var gy = plotBot - (store.goal / maxN) * (plotBot - plotTop);
+        s += '<line x1="0" x2="' + W + '" y1="' + gy + '" y2="' + gy + '" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.85"/>';
+        s += '<text x="' + (W - 2) + '" y="' + (gy - 4) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--gold)">目标 ' + store.goal + "</text>";
+        var pts = [];
+        var accHtml = "";
+        days.forEach(function (d, i) {
+          var e = store.daily[dayKey(d)];
+          var n = e ? e.n : 0;
+          var cx = slot * i + slot / 2;
+          var isToday = i === 6;
+          var bh = n ? Math.max(3, (n / maxN) * (plotBot - plotTop)) : 0;
+          s += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (plotBot - bh).toFixed(1) + '" width="' + bw + '" height="' + bh.toFixed(1) + '" rx="5" fill="' + (isToday ? "var(--pink-deep)" : "var(--pink)") + '"' + (n ? "" : ' opacity="0.22"') + "/>";
+          if (n) s += '<text x="' + cx.toFixed(1) + '" y="' + (plotBot - bh - 5).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">' + n + "</text>";
+          s += '<text x="' + cx.toFixed(1) + '" y="' + (plotBot + 16) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink-soft)">' + (isToday ? "今天" : "周" + "日一二三四五六"[d.getDay()]) + "</text>";
+          if (e && e.n) {
+            pts.push({ x: cx, y: plotTop + (1 - e.c / e.n) * (plotBot - plotTop) });
+            accHtml += "<span>" + Math.round(e.c / e.n * 100) + "%</span>";
+          } else {
+            accHtml += '<span class="none">—</span>';
+          }
+        });
+        if (pts.length > 1) {
+          s += '<polyline points="' + pts.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ") + '" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+        }
+        pts.forEach(function (p) {
+          s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="var(--gold)" stroke="var(--card)" stroke-width="1.6"/>';
+        });
+        s += "</svg>";
+        $("prog-chart").innerHTML = s;
+        $("prog-acc-row").innerHTML = accHtml;
+        /* 最近两周打卡格子：粉色是达标打卡的日子，描边的是今天 */
+        var cal = "";
+        for (var j = 13; j >= 0; j--) {
+          var dd = new Date(); dd.setDate(dd.getDate() - j);
+          cal += '<span class="prog-day' + (dayDone(dayKey(dd)) ? " done" : "") + (j === 0 ? " today" : "") + '">' + dd.getDate() + "</span>";
+        }
+        $("prog-cal").innerHTML = cal;
+      }
+      document.querySelectorAll("[data-goal]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var g = parseInt(b.getAttribute("data-goal"), 10);
+          if (g === store.goal) return;
+          store.goal = g;
+          saveCloud();
+          renderProgress();
+          renderProgEntry();
+        });
+      });
+      $("btn-open-progress").addEventListener("click", function () { renderProgress(); show("progress"); });
+      $("btn-prog-back").addEventListener("click", goBack);
+      renderProgEntry();
 
       /* 错题集入口 / 页面 / 成绩页按钮 */
       $("btn-open-wrongbook").addEventListener("click", function () { renderWrongBook(); show("wrongbook"); });
@@ -2365,7 +2793,7 @@
         s.classList.remove("is-snap");
         requestAnimationFrame(function () { s.classList.add("is-in"); });
         clearTimeout(playStartEntrance._t);
-        playStartEntrance._t = setTimeout(function () { s.classList.remove("entering", "is-in"); }, 1250);
+        playStartEntrance._t = setTimeout(function () { s.classList.remove("entering", "is-in"); }, 1750);
       }
 
       function current() { return quiz.queue[quiz.idx]; }
@@ -2405,9 +2833,16 @@
         $("btn-submit").hidden = false;
         $("feedback").hidden = true;
         $("btn-next").hidden = true;
+        /* each new question's prompt and input swap in with a small rise */
+        ["q-label", "q-meaning", "q-pos", "listen-zone", "answer-input"].forEach(function (id) {
+          var el = $(id);
+          if (!el) return;
+          el.classList.remove("swap-in");
+          void el.offsetWidth;
+          el.classList.add("swap-in");
+        });
         input.focus();
-        /* dictation: play the pronunciation as soon as the question shows;
-           playWord uses the recording for the original 51 and the browser voice for the new 19 */
+        /* dictation: play the pronunciation as soon as the question shows (recordings for all 70) */
         if (listen) playWord(item, $("btn-listen-big"));
       }
 
@@ -2471,6 +2906,8 @@
         $("answer-input").disabled = true;
         $("btn-submit").hidden = true;
         var ok = dir === "cn" ? cnOk(typed, item.cn) : normalize(typed) === normalize(item.w);
+        /* 每答一题记进今天的练习量，打卡进度跟着走 */
+        recordActivity(ok);
         /* the feedback's big answer line shows what she was asked to produce:
            the English word for 看中文写英文, the Chinese meaning for 看英文写中文 */
         var answerText = dir === "cn" ? item.cn : item.w;
@@ -3159,6 +3596,8 @@
             if (picked === wi) {
               play.lock = true;
               play.score++;
+              /* 选词题答完一题也记进今天的练习量 */
+              recordActivity(true);
               b.classList.add("good");
               setPlayState("第 " + (play.idx + 1) + " / " + play.queue.length + " 题 · 答对 " + play.score);
               setTimeout(function () { play.idx++; renderChoice(); }, 620);
@@ -3283,6 +3722,7 @@
         $("spell-input").disabled = true;
         $("spell-submit").hidden = true;
         var ok = normalize(typed) === normalize(item.w);
+        recordActivity(ok);
         var fb = $("spell-feedback");
         if (ok) {
           play.score++;
@@ -3301,7 +3741,8 @@
         setPlayState("第 " + (play.idx + 1) + " / " + play.queue.length + " 题 · 补对 " + play.score);
       }
 
-      /* first paint: run the #216 staggered entrance for the two main buttons */
+      /* first paint: the start card rises in, then the #216 staggered entrance runs */
+      enterScreen(screens.start);
       playStartEntrance();
     </script>
   </body>
