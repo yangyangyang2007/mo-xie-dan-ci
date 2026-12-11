@@ -2245,7 +2245,7 @@
             <h2>错题集</h2>
             <span class="wb-count" id="wb-count">0 个错词</span>
           </div>
-          <p class="wordlist-note">默写和听写里写错的词会自动攒到这儿，存在云端，关掉再打开还在。点下面的按钮专门练这些词：练的时候答对了，这个词就从错题集里去掉。词多的时候用下面的页码翻页看。</p>
+          <p class="wordlist-note">默写和听写里写错的词会自动攒到这儿，存在这台手机里，关掉再打开还在。点下面的按钮专门练这些词：练的时候答对了，这个词就从错题集里去掉。词多的时候用下面的页码翻页看。</p>
           <button type="button" class="btn btn-primary" id="btn-wb-practice">练一练错题</button>
           <ol id="wb-items"></ol>
           <div class="wl-pager" id="wb-pager"></div>
@@ -2454,7 +2454,7 @@
 
         <div class="all-right" id="mall-done" hidden></div>
 
-        <p class="mall-note">积分只有玩「随机默写 25 个」能攒：答对 1 道 +10 分，每天只有第一次玩给分，其他玩法都不给分。攒够了点兑换，分数立刻扣掉，兑换记录也存云端。</p>
+        <p class="mall-note">积分只有玩「随机默写 25 个」能攒：答对 1 道 +10 分，每天只有第一次玩给分，其他玩法都不给分。攒够了点兑换，分数立刻扣掉，兑换记录也存在这台手机里。</p>
 
         <div class="mall-list" id="mall-list"></div>
 
@@ -3035,15 +3035,16 @@
         return n || "雪儿";
       }
 
-      /* ================= 云端存档 =================
-         错题集、闪卡闯关进度、成绩记录、每日练习量和打卡目标按名字存到云端，关掉页面再打开还在。
-         打开时先读云端恢复；答题、闯关、攒错题时把整份数据存回去。
-         接口调不通也不拦页面：照常能用，只是这一程的进度先留在内存里。 */
-      var API_BASE = "https://moxie-api.chatovo.workers.dev";
+      /* ================= 本地存档 =================
+         错题集、闪卡闯关进度、成绩记录、每日练习量和打卡目标按名字存在这台设备的
+         浏览器里（localStorage），关掉页面再打开还在；换设备或清浏览器数据会丢。
+         打开时先读本地恢复；答题、闯关、攒错题时把整份数据存回去。
+         不走后端：原来的后端接口在国内网络连不上，2026-12-11 改成本地。 */
+      var STORE_PREFIX = "moxie-state-";
       var WORD_MAP = {};
       WORDS.forEach(function (wd) { WORD_MAP[wd.w] = wd; });
       /* daily: { "2026-12-05": { n: 当天答了几题, c: 答对几题 } }，只留最近 60 天；
-         goal: 每天练满几个算打卡（10 或 25），和错题集一起存云端 */
+         goal: 每天练满几个算打卡（10 或 25），和错题集一起存本地 */
       var store = { wrongBook: [], records: [], randomHistory: [], daily: {}, goal: 10,
         points: 0, pointsDay: "", redemptions: [],
         badges: { streak7: 0, perfect: 0, clear: 0 }, hadWrong: false,
@@ -3069,7 +3070,7 @@
         perfect: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.6-5 2.6.9-5.6-4-4 5.6-.8z"/></svg>',
         clear: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.4l2.6 2.6 5-5.4"/></svg>'
       };
-      var cloud = { name: playerName(), ready: false, pending: false, timer: null };
+      var persist = { name: playerName(), ready: false, pending: false, timer: null };
 
       function snapshot() {
         return {
@@ -3090,20 +3091,15 @@
           dailyStudy: store.dailyStudy
         };
       }
-      function saveCloud() {
-        if (!cloud.ready) { cloud.pending = true; return; }
-        clearTimeout(cloud.timer);
-        cloud.timer = setTimeout(function () { flushSave(false); }, 400);
+      function saveLocal() {
+        if (!persist.ready) { persist.pending = true; return; }
+        clearTimeout(persist.timer);
+        persist.timer = setTimeout(function () { flushSave(false); }, 400);
       }
-      function flushSave(keepalive) {
-        clearTimeout(cloud.timer);
+      function flushSave() {
+        clearTimeout(persist.timer);
         try {
-          fetch(API_BASE + "/state", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: cloud.name, data: snapshot() }),
-            keepalive: !!keepalive
-          }).catch(function () {});
+          localStorage.setItem(STORE_PREFIX + persist.name, JSON.stringify(snapshot()));
         } catch (e) {}
       }
       function applyStore(data) {
@@ -3240,25 +3236,29 @@
         renderDailyEntry();
         if (currentScreen === "daily") renderDaily();
       }
-      function loadCloud() {
-        var name = cloud.name;
-        cloud.ready = false;
-        cloud.pending = false;
-        fetch(API_BASE + "/state?name=" + encodeURIComponent(name))
-          .then(function (r) { return r.json(); })
-          .then(function (j) { if (cloud.name === name) applyStore(j ? j.data : null); })
-          .catch(function () {})
-          .then(function () {
-            if (cloud.name !== name) return;
-            cloud.ready = true;
-            if (cloud.pending) { cloud.pending = false; saveCloud(); }
-          });
+      function loadLocal() {
+        var name = persist.name;
+        persist.ready = false;
+        persist.pending = false;
+        /* 延后一拍再套用存档，和原来读后端的时机一致，
+           免得脚本后面才初始化的变量把恢复的进度盖掉 */
+        setTimeout(function () {
+          if (persist.name !== name) return;
+          var data = null;
+          try {
+            var raw = localStorage.getItem(STORE_PREFIX + name);
+            if (raw) data = JSON.parse(raw);
+          } catch (e) { data = null; }
+          applyStore(data);
+          persist.ready = true;
+          if (persist.pending) { persist.pending = false; saveLocal(); }
+        }, 0);
       }
       /* 名字改了就换一份存档：先清空内存里的，再读新名字的 */
       $("name-input").addEventListener("change", function () {
         var n = playerName();
-        if (n === cloud.name) return;
-        cloud.name = n;
+        if (n === persist.name) return;
+        persist.name = n;
         store.wrongBook = [];
         store.records = [];
         store.randomHistory = [];
@@ -3282,11 +3282,11 @@
         renderPointsUI();
         renderBattleHistory();
         renderDailyEntry();
-        loadCloud();
+        loadLocal();
       });
       /* 页面切到后台时把还没发出的存档立刻冲出去，别丢最后一题 */
       document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "hidden" && cloud.ready) flushSave(true);
+        if (document.visibilityState === "hidden" && persist.ready) flushSave(true);
       });
 
       function addWrong(word) {
@@ -3295,7 +3295,7 @@
           store.wrongBook.push(word);
           renderWrongBook();
         }
-        saveCloud();
+        saveLocal();
       }
       function removeWrong(word) {
         var i = store.wrongBook.indexOf(word);
@@ -3305,7 +3305,7 @@
         }
         /* 错题集从有练到空，「错题清零」勋章到手 */
         if (store.wrongBook.length === 0 && store.hadWrong) awardBadge("clear");
-        saveCloud();
+        saveLocal();
       }
       /* 错题集 is paged like the word list, never scrolled: the page size adapts to the
          viewport height so a full page of rows always fits on one phone screen. */
@@ -3451,7 +3451,7 @@
         }
       }
       renderWrongBook();
-      loadCloud();
+      loadLocal();
 
       /* ================= 进度看板 + 每日小目标 =================
          每答一题（默写 / 听写 / 随机 25 / 错词重练 / 拼写填空 / 选词题）记一笔到今天：
@@ -3477,7 +3477,7 @@
         if (ok) e.c++;
         var keys = Object.keys(store.daily).sort();
         while (keys.length > 60) delete store.daily[keys.shift()];
-        saveCloud();
+        saveLocal();
         renderProgEntry();
       }
       /* 开始页入口上的小字和计数，跟着今天的进度走 */
@@ -3585,7 +3585,7 @@
           var g = parseInt(b.getAttribute("data-goal"), 10);
           if (g === store.goal) return;
           store.goal = g;
-          saveCloud();
+          saveLocal();
           renderProgress();
           renderProgEntry();
         });
@@ -3806,7 +3806,7 @@
             '<span class="correct-word" id="fb-word"></span><span id="fb-ph"></span>' + speakRow;
         } else {
           quiz.wrong.push({ item: item, typed: typed.trim(), dir: dir });
-          /* 答错自动攒进错题集（存云端） */
+          /* 答错自动攒进错题集（存本地） */
           addWrong(item.w);
           /* wrong on a spelling question (默写 / 听写): she must copy the correct spelling
              once before the next button appears; 看英文写中文 has no spelling to copy */
@@ -4004,7 +4004,7 @@
         else msg = "没事，把错的看一遍，再练一次就差不多了";
         $("result-msg").textContent = msg;
 
-        /* 存一条成绩记录到云端，成绩页下面顺手列出最近几次 */
+        /* 存一条成绩记录到本地，成绩页下面顺手列出最近几次 */
         var modeLabel = quiz.reviewMode ? "智能复习" : quiz.wrongBookMode ? "错题集重练" : quiz.isRetry ? "错词重练" : quiz.scaled ? "随机 25" : (quiz.dirs && quiz.dirs[0] === "listen") ? "听写" : "默写";
         var recordTime = Date.now();
         store.records.unshift({ t: recordTime, mode: modeLabel, correct: c, total: total });
@@ -4022,7 +4022,7 @@
             store.points += ptsEarned;
             store.pointsDay = dayKey(new Date());
           }
-          /* 历史战绩：随机 25 每完成一轮记一条，连这轮得没得分一起记，存云端 */
+          /* 历史战绩：随机 25 每完成一轮记一条，连这轮得没得分一起记，存本地 */
           store.randomHistory.unshift({
             t: recordTime, correct: c, total: total,
             pts: ptsEarned, ptsUsed: ptsChanceUsed ? 1 : 0
@@ -4031,7 +4031,7 @@
           battleShown = 5;
           renderBattleHistory();
         }
-        saveCloud();
+        saveLocal();
         if (c === total && total > 0) awardBadge("perfect");
         var nt = nextTier(store.points);
         var ptsMain;
@@ -4104,7 +4104,7 @@
         { key: "spell",  name: "拼写填空",   desc: "单词挖掉几个字母，补全了才算过" }
       ];
       var play = null;
-      /* 闯关 progress is part of the cloud save data (see the 云端存档 block) */
+      /* 闯关 progress is part of the local save data (see the 本地存档 block) */
       var fcUnlocked = 1;
       var fcGroupsDone = {};
 
@@ -4458,7 +4458,7 @@
           /* finishing a group unlocks the next one */
           fcGroupsDone[g] = true;
           if (g + 2 > fcUnlocked) fcUnlocked = Math.min(7, g + 2);
-          saveCloud();
+          saveLocal();
           renderGroups();
         });
       }
@@ -4693,7 +4693,7 @@
           st.box = 0;
           st.due = addDaysKey(1);
         }
-        saveCloud();
+        saveLocal();
       }
       function dueReviewList() {
         var tk = dayKey(new Date());
@@ -4765,7 +4765,7 @@
         if (store.badges[key]) return false;
         store.badges[key] = Date.now();
         if (pendingBadges.indexOf(key) === -1) pendingBadges.push(key);
-        saveCloud();
+        saveLocal();
         return true;
       }
       function renderBadges() {
@@ -4898,7 +4898,7 @@
           b.addEventListener("click", function () { mallHistPage = parseInt(b.getAttribute("data-mh-page"), 10); renderMallHistory(); });
         });
       }
-      /* 兑换先弹确认框，点确认才扣分，记录立刻存云端 */
+      /* 兑换先弹确认框，点确认才扣分，记录立刻存本地 */
       var pendingRedeem = null;
       var redeemOpen = false;
       function openRedeem(cost) {
@@ -4928,7 +4928,7 @@
         store.points -= t.n;
         store.redemptions.unshift({ name: t.name, cost: t.n, t: Date.now() });
         if (store.redemptions.length > 50) store.redemptions.length = 50;
-        saveCloud();
+        saveLocal();
         closeRedeem();
         mallHistPage = 0;
         renderMall();
@@ -4955,7 +4955,7 @@
          （五个节点轮着取，谁也不落下），不够 30 个时用更早学过的补满巩固。
          背的时候先想意思再翻释义：不认识的过几个词再来，有点模糊的排到本轮
          末尾，认识的才过关。整份进度（学过哪些、今天背到哪、每个词第一次
-         点的是什么）都进云端存档，关掉重开接着上次的继续。 */
+         点的是什么）都进本地存档，关掉重开接着上次的继续。 */
       var DAILY_LIB = [];
       WORDS.forEach(function (wd) {
         DAILY_LIB.push({ id: "w:" + wd.w, en: wd.w, ph: wd.ph, pos: wd.pos, cn: wd.cn, audio: wd.audio, say: wd.w });
@@ -4977,7 +4977,7 @@
         if (isNaN(a) || isNaN(b)) return -1;
         return Math.round((b - a) / 86400000);
       }
-      /* 只算不存：开始页入口先看今天有多少，真正打开背单词页才把计划定下来存云端 */
+      /* 只算不存：开始页入口先看今天有多少，真正打开背单词页才把计划定下来存本地 */
       function buildDailyPlan(ds, todayKey) {
         var fresh = [], cohorts = DAILY_NODES.map(function () { return []; }), others = [];
         DAILY_LIB.forEach(function (it) {
@@ -5022,7 +5022,7 @@
         ds.attempts = 0;
         ds.finished = ds.plan.length === 0;
         dailyListPage = 0;
-        saveCloud();
+        saveLocal();
         return ds;
       }
       function dailyCounts(ds) {
@@ -5119,7 +5119,7 @@
         var planItem = null;
         ds.plan.forEach(function (p) { if (p.id === ds.queue[0]) planItem = p; });
         var it = DAILY_MAP[ds.queue[0]];
-        if (!it) { ds.queue.shift(); saveCloud(); renderDailyStudy(ds, c); return; }
+        if (!it) { ds.queue.shift(); saveLocal(); renderDailyStudy(ds, c); return; }
         var pct = c.total ? Math.round(ds.passed.length / c.total * 100) : 0;
         var tag = planItem && planItem.kind === "new"
           ? '<span class="daily-tag">新词</span>'
@@ -5148,7 +5148,7 @@
               "</div>"
             : '<button type="button" class="btn btn-primary daily-reveal" id="daily-reveal">翻释义</button>') +
           "</div>" +
-          '<p class="daily-save-note">每点一次就自动存云端，关掉重开接着背</p>';
+          '<p class="daily-save-note">每点一次就自动存好，关掉重开接着背</p>';
         requestAnimationFrame(function () {
           var fill = $("daily-bar-fill");
           if (fill) fill.style.width = pct + "%";
@@ -5158,7 +5158,7 @@
         var reveal = $("daily-reveal");
         if (reveal) reveal.addEventListener("click", function () {
           ds.revealed = true;
-          saveCloud();
+          saveLocal();
           var card = $("daily-card");
           if (card) card.classList.add("revealed");
           var actions = panel.querySelector(".daily-actions");
@@ -5196,7 +5196,7 @@
           ds.queue.splice(Math.min(3, ds.queue.length), 0, id);
         }
         ds.revealed = false;
-        saveCloud();
+        saveLocal();
         if (firstTime) recordActivity(rating === "known");
         renderDaily();
       }
@@ -5286,7 +5286,7 @@
         panel.innerHTML =
           '<div class="curve-box">' + svg + "</div>" + chips +
           '<p class="curve-note">刚学完记得最牢，往后忘得越来越快。赶在快忘掉的时候复习一次，记忆就重新顶上去，所以学过的词会在 <b>1、2、4、7、15 天</b>后各回来一次。</p>' +
-          '<p class="curve-note">背的时候<b>先想意思再翻释义</b>：点「不认识」的过几个词再来，点「有点模糊」的排到本轮末尾，点「认识」才算过关。每天 10 个新词往下学，复习最多 30 个，进度存云端，关掉重开接着背。</p>';
+          '<p class="curve-note">背的时候<b>先想意思再翻释义</b>：点「不认识」的过几个词再来，点「有点模糊」的排到本轮末尾，点「认识」才算过关。每天 10 个新词往下学，复习最多 30 个，进度存在这台手机里，关掉重开接着背。</p>';
       }
       document.querySelectorAll("[data-daily-tab]").forEach(function (t) {
         t.addEventListener("click", function () {
@@ -5315,9 +5315,12 @@
       renderDailyEntry();
 
       /* ---------- password lock (Lucian #480 PIN keypad, ported) ----------
-         Four digits, verified by the backend on the fourth press; the PIN
-         itself is not in this page. Nothing is remembered: every fresh
-         open of the page asks again. */
+         Four digits, checked locally on the fourth press against a SHA-256
+         hash. The PIN itself is not in this page, but the hash is visible
+         in source and a 4-digit PIN can be brute-forced from it: accepted
+         trade-off for dropping the backend, which was unreachable from
+         mainland networks. Nothing is remembered: every fresh open of
+         the page asks again. */
       (function () {
         var overlay = $("lock-overlay");
         var title = $("lock-title"), dotsEl = $("lock-dots");
@@ -5326,7 +5329,6 @@
         var keys = Array.prototype.slice.call(pad.querySelectorAll(".u480-k[data-d]"));
         var rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var val = "", busy = false, locked = true;
-        var cooldownTimer = null, resetting = false;
         function paint() {
           dots.forEach(function (d, i) {
             var on = i < val.length;
@@ -5393,99 +5395,75 @@
           live.textContent = "密码正确";
           setTimeout(unlock, rm ? 60 : 1020);
         }
-        function startCooldown(seconds) {
-          var endsAt = Date.now() + seconds * 1000;
-          function tick() {
-            var left = Math.ceil((endsAt - Date.now()) / 1000);
-            if (left <= 0) {
-              clearInterval(cooldownTimer);
-              cooldownTimer = null;
-              if (!resetting) {
-                busy = false;
-                pad.classList.remove("is-lock");
-                msg.classList.remove("is-on", "is-info");
-                live.textContent = "可以再试了";
-              }
-              return;
-            }
-            msg.textContent = "试太多次了，" + left + " 秒后再试";
-            msg.classList.remove("is-info");
-            msg.classList.add("is-on");
-          }
-          tick();
-          cooldownTimer = setInterval(tick, 250);
-        }
-        function fail(message, retryAfter) {
-          var wait = Number(retryAfter);
-          wait = isFinite(wait) && wait > 0 ? wait : 0;
-          resetting = true;
+        function fail(message) {
           dotsEl.classList.remove("is-checking");
           dotsEl.classList.add("is-bad", "is-shake");
           setMsg(message, false);
-          if (wait > 0) startCooldown(wait);
           setTimeout(function () {
             dotsEl.classList.remove("is-shake", "is-bad");
             val = "";
             paint();
-            resetting = false;
-            if (!cooldownTimer) {
-              busy = false;
-              pad.classList.remove("is-lock");
-              if (wait > 0) {
-                msg.classList.remove("is-on", "is-info");
-                live.textContent = "可以再试了";
-              }
-            }
+            busy = false;
+            pad.classList.remove("is-lock");
           }, rm ? 300 : 620);
         }
-        function check() {
-          var pin = val;
-          var tries = 0;
-          function attempt() {
-            tries++;
-            var controller = window.AbortController ? new AbortController() : null;
-            var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
-            var options = {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ pin: pin })
-            };
-            if (controller) options.signal = controller.signal;
-            fetch("https://moxie-api.chatovo.workers.dev/verify-pin", options)
-              .then(function (res) {
-                return res.text().then(function (text) {
-                  var data = {};
-                  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
-                  return { status: res.status, data: data, retryHeader: res.headers.get("Retry-After") };
-                });
-              })
-              .then(function (result) {
-                if (timer) clearTimeout(timer);
-                if (result.status === 200 && result.data && result.data.ok === true) {
-                  succeed();
-                } else if (result.status === 401) {
-                  fail("密码不对，再试一次", 0);
-                } else if (result.status === 429) {
-                  var retry = Number(result.data && result.data.retry_after);
-                  if (!isFinite(retry) || retry <= 0) retry = Number(result.retryHeader);
-                  if (isFinite(retry) && retry > 0) {
-                    fail("试太多次了，" + Math.ceil(retry) + " 秒后再试", retry);
-                  } else {
-                    fail("试太多次了，稍后再试", 0);
-                  }
-                } else if (result.status === 400) {
-                  fail("请求不对，再试一次", 0);
-                } else {
-                  fail("验证没成功，再试一次", 0);
-                }
-              })
-              .catch(function () {
-                if (timer) clearTimeout(timer);
-                if (tries < 2) { setTimeout(attempt, 800); return; }
-                fail("网络不太好，再试一次", 0);
-              });
+        /* 本地校验：只存密码的 SHA-256 哈希，不存明文（取舍见上面锁的注释） */
+        var PIN_HASH = "ed053874ca199cc53e11c9f4aeaeccd07da652d1c19e3cbdbad5fd9fadba2532";
+        function sha256hex(ascii) {
+          function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+          var maxWord = Math.pow(2, 32), i, j, result = "";
+          var words = [], asciiBitLength = ascii.length * 8;
+          var hash = sha256hex.h = sha256hex.h || [], k = sha256hex.k = sha256hex.k || [];
+          var primeCounter = k.length, isComposite = {};
+          for (var candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+              for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+              hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+              k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+            }
           }
-          attempt();
+          ascii += "\x80";
+          while (ascii.length % 64 - 56) ascii += "\x00";
+          for (i = 0; i < ascii.length; i++) {
+            j = ascii.charCodeAt(i);
+            if (j >> 8) return "";
+            words[i >> 2] |= j << ((3 - i) % 4) * 8;
+          }
+          words[words.length] = (asciiBitLength / maxWord) | 0;
+          words[words.length] = asciiBitLength;
+          for (j = 0; j < words.length;) {
+            var w = words.slice(j, j += 16), oldHash = hash;
+            hash = hash.slice(0, 8);
+            for (i = 0; i < 64; i++) {
+              var w15 = w[i - 15], w2 = w[i - 2];
+              var a = hash[0], e = hash[4];
+              var temp1 = hash[7]
+                + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+                + ((e & hash[5]) ^ ((~e) & hash[6]))
+                + k[i]
+                + (w[i] = (i < 16) ? w[i] : (
+                    w[i - 16]
+                    + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+                    + w[i - 7]
+                    + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))
+                  ) | 0);
+              var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+              hash = [(temp1 + temp2) | 0].concat(hash);
+              hash[4] = (hash[4] + temp1) | 0;
+            }
+            for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+          }
+          for (i = 0; i < 8; i++) {
+            for (j = 3; j + 1; j--) {
+              var b = (hash[i] >> (j * 8)) & 255;
+              result += ((b < 16) ? "0" : "") + b.toString(16);
+            }
+          }
+          return result;
+        }
+        function check() {
+          if (sha256hex(val) === PIN_HASH) succeed();
+          else fail("密码不对，再试一次");
         }
         pad.addEventListener("pointerdown", function (e) {
           var k = e.target.closest ? e.target.closest(".u480-k") : null;
